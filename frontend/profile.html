@@ -10,12 +10,59 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <link rel="stylesheet" href="/style.css">
     <style>
+        .stats-card {
+            background: #fff;
+            border: 1px solid #e1e4e8;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .completion-text {
+            font-size: 20px;
+            font-weight: 700;
+            color: #1f2937;
+            margin: 0;
+        }
+        .points-badge {
+            background-color: #eef2ff;
+            color: #3730a3;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 14px;
+            background-color: #e5e7eb;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background-color: #22c55e;
+            transition: width 0.4s ease;
+        }
+        .stats-subtext {
+            margin-top: 10px;
+            font-size: 13px;
+            color: #6b7280;
+        }
         .progress-table {
             width: 100%;
             border-collapse: collapse;
             margin-top: 15px;
             background: #fff;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
         }
         .progress-table th, .progress-table td {
             padding: 12px 15px;
@@ -38,6 +85,15 @@
             background-color: #e6ffed;
             color: #22863a;
         }
+        .status-badge-ko {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            background-color: #ffeef0;
+            color: #cb2431;
+        }
     </style>
 </head>
 
@@ -46,6 +102,10 @@
 
     <script type="text/babel">
         const user = JSON.parse(sessionStorage.getItem('user'));
+
+        // Nombre total d'exercices sur la plateforme (à ajuster selon ton catalogue)
+        const TOTAL_EXERCICES = 7;
+        const POINTS_PAR_EXERCICE = 100;
 
         function Navbar() {
             return (
@@ -100,6 +160,22 @@
                 );
             }
 
+            // Déduplique les exercices réussis pour éviter qu'un exercice refait 3 fois donne > 100 %
+            const completedIds = new Set();
+            progress.forEach((item) => {
+                const exId = item.exercice_id !== undefined ? item.exercice_id : item.id_exercice;
+                const isOk = item.is_correct === undefined ? true : Boolean(item.is_correct);
+                if (exId !== undefined && exId !== null && isOk) {
+                    completedIds.add(String(exId));
+                }
+            });
+
+            const completedCount = completedIds.size;
+            const percentage = TOTAL_EXERCICES > 0
+                ? Math.min(100, Math.round((completedCount / TOTAL_EXERCICES) * 100))
+                : 0;
+            const totalPoints = completedCount * POINTS_PAR_EXERCICE;
+
             return (
                 <div>
                     <Navbar />
@@ -107,38 +183,69 @@
                         <h1>{user.name || user.username}</h1>
                         <p style={{ color: '#666' }}>{user.email}</p>
 
-                        <hr style={{ margin: '20px 0', border: '0', borderTop: '1px solid #eaeaea' }} />
-
-                        <h2>Exercices validés</h2>
-
                         {loading ? (
                             <p style={{ color: '#666' }}>Chargement...</p>
-                        ) : progress.length > 0 ? (
-                            <table className="progress-table">
-                                <thead>
-                                    <tr>
-                                        <th>Exercice</th>
-                                        <th>Statut</th>
-                                        <th>Date de validation</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {progress.map((item, index) => {
-                                        const exerciceId = item.exercice_id !== undefined ? item.exercice_id : item.id_exercice;
-                                        return (
-                                            <tr key={index}>
-                                                <td>Exercice {exerciceId}</td>
-                                                <td>
-                                                    <span className="status-badge">Validé</span>
-                                                </td>
-                                                <td>{item.did_at ? new Date(item.did_at).toLocaleString() : '-'}</td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
                         ) : (
-                            <p style={{ color: '#666' }}>Aucun exercice validé pour le moment.</p>
+                            <>
+                                <div className="stats-card">
+                                    <div className="stats-header">
+                                        <p className="completion-text">
+                                            Vous avez complété {percentage} %
+                                        </p>
+                                        <span className="points-badge">
+                                            {totalPoints} pts
+                                        </span>
+                                    </div>
+
+                                    <div className="progress-bar-bg">
+                                        <div
+                                            className="progress-bar-fill"
+                                            style={{ width: `${percentage}%` }}
+                                        ></div>
+                                    </div>
+
+                                    <p className="stats-subtext">
+                                        {completedCount} exercice{completedCount > 1 ? 's' : ''} validé{completedCount > 1 ? 's' : ''} sur {TOTAL_EXERCICES}
+                                    </p>
+                                </div>
+
+                                <hr style={{ margin: '20px 0', border: '0', borderTop: '1px solid #eaeaea' }} />
+
+                                <h2>Historique des exercices</h2>
+
+                                {progress.length > 0 ? (
+                                    <table className="progress-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Exercice</th>
+                                                <th>Statut</th>
+                                                <th>Points</th>
+                                                <th>Date</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {progress.map((item, index) => {
+                                                const exerciceId = item.exercice_id !== undefined ? item.exercice_id : item.id_exercice;
+                                                const isOk = item.is_correct === undefined ? true : Boolean(item.is_correct);
+                                                return (
+                                                    <tr key={index}>
+                                                        <td>Exercice {exerciceId}</td>
+                                                        <td>
+                                                            <span className={isOk ? 'status-badge' : 'status-badge-ko'}>
+                                                                {isOk ? 'Validé' : 'Échoué'}
+                                                            </span>
+                                                        </td>
+                                                        <td>{isOk ? `+${POINTS_PAR_EXERCICE} pts` : '0 pt'}</td>
+                                                        <td>{item.did_at ? new Date(item.did_at).toLocaleString('fr-FR') : '-'}</td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                ) : (
+                                    <p style={{ color: '#666' }}>Aucun exercice validé pour le moment.</p>
+                                )}
+                            </>
                         )}
                     </main>
                 </div>
