@@ -6,13 +6,11 @@ Création d'un site web dédié au calcul d'adresses IPv6 (**CalculIPv6**), con�
 
 Pour l'instant, je vous donne gracieusement un accès (ce qui ne sera probablement plus le cas dans une version ultérieure... quoique, je me dis que le site pourrait être déployé dans des universités et être lié à leur CAS) :
 
-* **Nom d'utilisateur :** `admin`
+* **Nom d'utilisateur :** `kenshi`
 * **Mot de passe :** `1234`
 
 ## Axes d'amélioration pour les futures versions
 
 * **Plus d'exercices !**
-* **Une meilleure page d'administration** (avec un CRUD, ce que n'a pas encore la version actuelle).
 * **Une refonte du site** par un développeur frontend.
 * **Une diffusion sur Internet** et la sécurisation en HTTPS.
-* **Une page de profil** qui comptabilise les points au lieu de simplement répertorier les réussites (ou plutôt un système de pourcentage, du genre : *"Vous avez complété 50 %"*).
